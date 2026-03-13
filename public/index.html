@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRUD Clientes - Panel de Control</title>
+    <style>
+        :root { --primary: #6c5ce7; --bg: #f0f2f5; --text: #2d3436; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+        .container { max-width: 1000px; margin: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { grid-column: 1 / -1; text-align: center; color: var(--primary); }
+        h2 { font-size: 1.2rem; margin-top: 0; border-bottom: 2px solid var(--bg); padding-bottom: 10px; }
+        input { width: 100%; padding: 8px; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-add { background: #55efc4; } .btn-edit { background: #fab1a0; } .btn-del { background: #ff7675; color: white; }
+        .list-area { grid-column: 1 / -1; margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: var(--primary); color: white; }
+    </style>
+</head>
+<body>
+
+    <h1>Gestión de Clientes 🐘</h1>
+
+    <div class="container">
+        <div class="card">
+            <h2>➕ Nuevo Cliente</h2>
+            <input type="text" id="add-rut" placeholder="RUT (ej: 11.111.111-1)">
+            <input type="text" id="add-nombre" placeholder="Nombre Completo">
+            <input type="number" id="add-edad" placeholder="Edad">
+            <button class="btn-add" onclick="crearCliente()">Registrar Cliente</button>
+        </div>
+
+        <div class="card">
+            <h2>✏️ Modificar Nombre</h2>
+            <input type="text" id="edit-rut" placeholder="RUT del cliente a editar">
+            <input type="text" id="edit-nombre" placeholder="Nuevo Nombre">
+            <button class="btn-edit" onclick="actualizarCliente()">Actualizar Datos</button>
+        </div>
+
+        <div class="card">
+            <h2>🗑️ Eliminar Registro</h2>
+            <input type="text" id="del-rut" placeholder="RUT del cliente a borrar">
+            <button class="btn-del" onclick="eliminarCliente()">Borrar de la Base</button>
+        </div>
+
+        <div class="list-area card">
+            <h2>📋 Listado de Clientes</h2>
+            <button style="width: auto; margin-bottom: 15px;" onclick="obtenerClientes()">🔄 Refrescar Lista</button>
+            <table>
+                <thead>
+                    <tr><th>RUT</th><th>Nombre</th><th>Edad</th></tr>
+                </thead>
+                <tbody id="tabla-clientes"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/clientes';
+
+        // LISTAR (GET)
+        async function obtenerClientes() {
+            const res = await fetch(API_URL);
+            const data = await res.json();
+            const tabla = document.getElementById('tabla-clientes');
+            tabla.innerHTML = data.map(c => `
+                <tr>
+                    <td>${c.rut}</td>
+                    <td>${c.nombre}</td>
+                    <td>${c.edad}</td>
+                </tr>
+            `).join('');
+        }
+
+        // CREAR (POST)
+        async function crearCliente() {
+            const rut = document.getElementById('add-rut').value;
+            const nombre = document.getElementById('add-nombre').value;
+            const edad = parseInt(document.getElementById('add-edad').value);
+
+            const res = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rut, nombre, edad })
+            });
+            
+            const result = await res.json();
+            
+            if (res.ok) {
+                alert("Cliente creado!");
+                document.getElementById('add-rut').value = "";
+                document.getElementById('add-nombre').value = "";
+                document.getElementById('add-edad').value = "";
+            } else {
+                alert("Error: " + result.error);
+            }
+            obtenerClientes();
+        }
+
+        // ACTUALIZAR (PUT)
+        async function actualizarCliente() {
+            const rut = document.getElementById('edit-rut').value = "";
+            const nombre = document.getElementById('edit-nombre').value = "";
+            const res = await fetch(`${API_URL}/${rut}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nombre })
+            });
+            if (res.ok) alert("Nombre actualizado!");
+            else alert("Error al actualizar");
+            obtenerClientes();
+        }
+
+        // ELIMINAR (DELETE)
+        async function eliminarCliente() {
+            const rut = document.getElementById('del-rut').value = "";
+            if(!confirm("¿Seguro que quieres borrar este cliente?")) return;
+            const res = await fetch(`${API_URL}/${rut}`, { method: 'DELETE' });
+            if (res.ok) alert("Cliente eliminado");
+            else alert("No se encontró el RUT");
+            obtenerClientes();
+        }
+
+        // Carga inicial
+        obtenerClientes();
+    </script>
+</body>
+</html>
